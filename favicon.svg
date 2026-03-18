@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00d4ff"/>
+      <stop offset="100%" stop-color="#7b5cff"/>
+    </linearGradient>
+    <linearGradient id="g2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00d4ff" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#7b5cff" stop-opacity="0.15"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Dark background circle -->
+  <circle cx="50" cy="50" r="50" fill="#04050d"/>
+
+  <!-- Outer pentagon filled -->
+  <polygon points="50,6 93,34 76,84 24,84 7,34"
+    fill="url(#g2)" stroke="url(#g1)" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <!-- Inner pentagon -->
+  <polygon points="50,22 75,40 66,70 34,70 25,40"
+    fill="none" stroke="url(#g1)" stroke-width="2" stroke-linejoin="round" opacity="0.6"/>
+
+  <!-- Spokes from center -->
+  <line x1="50" y1="50" x2="50" y2="6"  stroke="url(#g1)" stroke-width="1" opacity="0.35"/>
+  <line x1="50" y1="50" x2="93" y2="34" stroke="url(#g1)" stroke-width="1" opacity="0.35"/>
+  <line x1="50" y1="50" x2="76" y2="84" stroke="url(#g1)" stroke-width="1" opacity="0.35"/>
+  <line x1="50" y1="50" x2="24" y2="84" stroke="url(#g1)" stroke-width="1" opacity="0.35"/>
+  <line x1="50" y1="50" x2="7"  y2="34" stroke="url(#g1)" stroke-width="1" opacity="0.35"/>
+
+  <!-- Center dot with glow -->
+  <circle cx="50" cy="50" r="6" fill="url(#g1)" opacity="0.9"/>
+  <circle cx="50" cy="50" r="3" fill="#fff" opacity="0.8"/>
+</svg>

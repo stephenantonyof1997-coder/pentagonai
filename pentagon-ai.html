@@ -1,0 +1,1944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" type="image/svg+xml" href="favicon.svg" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pentagon.ai — Math Solver</title>
+
+<!-- Tesseract.js OCR -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/4.1.1/tesseract.min.js"></script>
+<!-- Math.js for offline solving -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.11.1/math.min.js"></script>
+<!-- KaTeX for math rendering -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+<!-- App config (API keys — see config.js) -->
+<script src="config.js"></script>
+
+<style>
+  :root {
+    --bg: #04050d;
+    --bg2: #080c1a;
+    --bg3: #0c1228;
+    --surface: #0e1535;
+    --surface2: #111b3e;
+    --border: #1e2d5a;
+    --accent: #00d4ff;
+    --accent2: #7b5cff;
+    --gold: #f0b429;
+    --green: #00e5a0;
+    --red: #ff4d6d;
+    --text: #e8eaf6;
+    --text-dim: #6b7ab8;
+    --glow: rgba(0, 212, 255, 0.25);
+    --glow2: rgba(123, 92, 255, 0.2);
+    --font-display: 'Orbitron', monospace;
+    --font-body: 'Space Mono', monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* ─── GRID BACKGROUND ─── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ─── GLOW ORBS ─── */
+  body::after {
+    content: '';
+    position: fixed;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(123,92,255,0.08) 0%, transparent 70%);
+    top: -150px; right: -150px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .orb2 {
+    position: fixed;
+    width: 500px; height: 500px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,212,255,0.06) 0%, transparent 70%);
+    bottom: -100px; left: -100px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ─── LAYOUT ─── */
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 20px 80px;
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 28px 0 24px;
+    border-bottom: 1px solid var(--border);
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .logo-group {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  /* Pentagon SVG Logo */
+  .logo-icon {
+    width: 44px; height: 44px;
+    flex-shrink: 0;
+    filter: drop-shadow(0 0 8px var(--accent));
+    animation: logo-pulse 3s ease-in-out infinite;
+  }
+
+  @keyframes logo-pulse {
+    0%, 100% { filter: drop-shadow(0 0 8px rgba(0,212,255,0.6)); }
+    50% { filter: drop-shadow(0 0 18px rgba(0,212,255,1)); }
+  }
+
+  .logo-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1;
+  }
+
+  .logo-name {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 3px;
+    background: linear-gradient(90deg, var(--accent) 0%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .logo-tagline {
+    font-size: 9px;
+    letter-spacing: 4px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  /* Status badge */
+  .status-group {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+
+  .status-badge {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 700;
+    border: 1px solid;
+    transition: all 0.4s ease;
+  }
+
+  .status-badge.online {
+    background: rgba(0,229,160,0.08);
+    border-color: rgba(0,229,160,0.3);
+    color: var(--green);
+  }
+
+  .status-badge.offline {
+    background: rgba(240,180,41,0.08);
+    border-color: rgba(240,180,41,0.3);
+    color: var(--gold);
+  }
+
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    animation: blink 1.5s ease-in-out infinite;
+  }
+
+  .online .status-dot { background: var(--green); }
+  .offline .status-dot { background: var(--gold); }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .engine-tag {
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: 1.5px;
+  }
+
+
+  /* ─── MAIN CARD ─── */
+  .main-card {
+    margin-top: 28px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .main-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), var(--accent2), transparent);
+  }
+
+  /* ─── TABS ─── */
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+  }
+
+  .tab-btn {
+    flex: 1;
+    padding: 14px 10px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: var(--font-display);
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    transition: all 0.25s;
+    border-bottom: 2px solid transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    position: relative;
+  }
+
+  .tab-btn:hover { color: var(--text); background: rgba(255,255,255,0.02); }
+
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background: rgba(0,212,255,0.04);
+  }
+
+  .tab-btn svg { width: 15px; height: 15px; }
+
+  /* ─── PANELS ─── */
+  .panel { display: none; padding: 28px; }
+  .panel.active { display: block; animation: fadeIn 0.3s ease; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ─── TEXT INPUT PANEL ─── */
+  .input-label {
+    font-family: var(--font-display);
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  .math-textarea {
+    width: 100%;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    font-family: var(--font-body);
+    font-size: 16px;
+    color: var(--text);
+    resize: vertical;
+    min-height: 110px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    line-height: 1.6;
+  }
+
+  .math-textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,212,255,0.08), inset 0 0 20px rgba(0,212,255,0.03);
+  }
+
+  .math-textarea::placeholder { color: var(--text-dim); font-style: italic; font-size: 13px; }
+
+  /* Example pills */
+  .examples {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 12px;
+  }
+
+  .examples-label {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    width: 100%;
+    text-transform: uppercase;
+  }
+
+  .ex-pill {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-size: 11px;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: var(--font-body);
+  }
+
+  .ex-pill:hover {
+    border-color: var(--accent2);
+    color: var(--accent2);
+    background: rgba(123,92,255,0.08);
+  }
+
+  /* ─── IMAGE PANEL ─── */
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    background: var(--bg2);
+    position: relative;
+  }
+
+  .drop-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(0,212,255,0.05);
+    box-shadow: inset 0 0 30px rgba(0,212,255,0.08);
+  }
+
+  .drop-zone input[type=file] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%; height: 100%;
+  }
+
+  .drop-icon {
+    width: 48px; height: 48px;
+    margin: 0 auto 14px;
+    opacity: 0.5;
+  }
+
+  .drop-title {
+    font-family: var(--font-display);
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .drop-sub { font-size: 11px; color: var(--text-dim); opacity: 0.6; }
+
+  .preview-wrap {
+    display: none;
+    margin-top: 16px;
+    position: relative;
+  }
+
+  .preview-wrap.has-image { display: block; }
+
+  #preview-img {
+    width: 100%;
+    max-height: 260px;
+    object-fit: contain;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+
+  .ocr-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(4,5,13,0.82);
+    border-radius: 10px;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .ocr-bar {
+    width: 180px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .ocr-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    transition: width 0.3s;
+    width: 0%;
+  }
+
+  .ocr-status-text {
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .extracted-box {
+    margin-top: 14px;
+    padding: 12px 16px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--accent2);
+    display: none;
+    line-height: 1.6;
+  }
+
+  .extracted-box.visible { display: block; }
+
+  .extracted-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  /* ─── SOLVE BUTTON ─── */
+  .solve-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 22px;
+    align-items: center;
+  }
+
+  .btn-solve {
+    flex: 1;
+    padding: 16px 28px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    border: none;
+    border-radius: 10px;
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #fff;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.25s;
+    box-shadow: 0 4px 20px rgba(0,212,255,0.2);
+  }
+
+  .btn-solve::before {
+    content: '';
+    position: absolute;
+    top: -50%; left: -60%;
+    width: 40%; height: 200%;
+    background: rgba(255,255,255,0.12);
+    transform: skewX(-20deg);
+    transition: left 0.5s;
+  }
+
+  .btn-solve:hover::before { left: 130%; }
+  .btn-solve:hover { box-shadow: 0 6px 30px rgba(0,212,255,0.35); transform: translateY(-1px); }
+  .btn-solve:active { transform: translateY(0); }
+  .btn-solve:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .btn-clear {
+    padding: 16px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    color: var(--text-dim);
+    transition: all 0.2s;
+  }
+
+  .btn-clear:hover { border-color: var(--red); color: var(--red); }
+
+  .btn-clear svg { width: 18px; height: 18px; display: block; }
+
+  /* ─── RESULT SECTION ─── */
+  .result-section {
+    margin-top: 28px;
+    display: none;
+    animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .result-section.visible { display: block; }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .result-pentagon {
+    width: 36px; height: 36px;
+    flex-shrink: 0;
+  }
+
+  .result-meta {
+    flex: 1;
+  }
+
+  .result-title {
+    font-family: var(--font-display);
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .result-engine {
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-top: 2px;
+    letter-spacing: 1px;
+  }
+
+  /* Question echo */
+  .question-echo {
+    background: var(--bg2);
+    border-left: 3px solid var(--accent2);
+    padding: 12px 16px;
+    border-radius: 0 8px 8px 0;
+    margin-bottom: 14px;
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+
+  .question-echo strong { color: var(--text); }
+
+  /* Answer card */
+  .answer-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .answer-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2), var(--green));
+  }
+
+  .answer-number {
+    font-family: var(--font-display);
+    font-size: clamp(28px, 5vw, 42px);
+    font-weight: 900;
+    line-height: 1.5;
+    word-break: break-word;
+    color: var(--accent);
+  }
+
+  /* KaTeX inside answer card — ensure visible on dark background */
+  .answer-number .katex,
+  .answer-number .katex * {
+    color: var(--accent) !important;
+    -webkit-text-fill-color: var(--accent) !important;
+  }
+
+  .answer-text .katex,
+  .answer-text .katex * {
+    color: var(--text) !important;
+    -webkit-text-fill-color: var(--text) !important;
+  }
+
+  .answer-text {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.8;
+    margin-top: 8px;
+    word-break: break-word;
+  }
+
+  /* Steps */
+  .steps-section {
+    margin-top: 18px;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+  }
+
+  .steps-title {
+    font-family: var(--font-display);
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+  }
+
+  .step-item {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 10px;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .step-num {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-size: 9px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .step-text {
+    font-size: 12px;
+    color: var(--text-dim);
+    padding-top: 4px;
+    line-height: 1.6;
+  }
+
+  /* History */
+  .history-section {
+    margin-top: 40px;
+  }
+
+  .section-title {
+    font-family: var(--font-display);
+    font-size: 10px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .history-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .history-item:hover {
+    border-color: var(--accent2);
+    background: rgba(123,92,255,0.05);
+  }
+
+  .history-q { flex: 1; font-size: 12px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .history-a { font-size: 12px; color: var(--accent); font-weight: 700; }
+  .history-engine { font-size: 9px; color: var(--text-dim); letter-spacing: 1px; }
+
+  /* Error state */
+  .error-card {
+    background: rgba(255,77,109,0.08);
+    border: 1px solid rgba(255,77,109,0.3);
+    border-radius: 12px;
+    padding: 18px 20px;
+    color: var(--red);
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  .error-card strong { font-family: var(--font-display); font-size: 10px; letter-spacing: 2px; display: block; margin-bottom: 6px; }
+
+  /* Loading spinner */
+  .spinner {
+    display: inline-block;
+    width: 20px; height: 20px;
+    border: 2px solid rgba(255,255,255,0.2);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 30px;
+    padding: 10px 22px;
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: var(--text);
+    opacity: 0;
+    transition: all 0.35s;
+    pointer-events: none;
+    z-index: 999;
+    white-space: nowrap;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* OCR overlay hidden by default */
+  .ocr-overlay { display: none; }
+  .ocr-overlay.active { display: flex; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* Responsive */
+  @media (max-width: 540px) {
+    header { flex-direction: column; align-items: flex-start; }
+    .status-group { align-items: flex-start; }
+    .btn-solve { font-size: 10px; padding: 14px 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="orb2"></div>
+
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-group">
+      <svg class="logo-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="pg" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#00d4ff"/>
+            <stop offset="100%" stop-color="#7b5cff"/>
+          </linearGradient>
+        </defs>
+        <!-- Outer pentagon -->
+        <polygon points="50,5 95,34 78,85 22,85 5,34" fill="none" stroke="url(#pg)" stroke-width="3.5" stroke-linejoin="round"/>
+        <!-- Inner pentagon -->
+        <polygon points="50,22 77,41 67,72 33,72 23,41" fill="none" stroke="url(#pg)" stroke-width="2" opacity="0.5" stroke-linejoin="round"/>
+        <!-- Center dot -->
+        <circle cx="50" cy="50" r="5" fill="url(#pg)"/>
+        <!-- Lines from center to vertices -->
+        <line x1="50" y1="50" x2="50" y2="5" stroke="url(#pg)" stroke-width="1" opacity="0.3"/>
+        <line x1="50" y1="50" x2="95" y2="34" stroke="url(#pg)" stroke-width="1" opacity="0.3"/>
+        <line x1="50" y1="50" x2="78" y2="85" stroke="url(#pg)" stroke-width="1" opacity="0.3"/>
+        <line x1="50" y1="50" x2="22" y2="85" stroke="url(#pg)" stroke-width="1" opacity="0.3"/>
+        <line x1="50" y1="50" x2="5" y2="34" stroke="url(#pg)" stroke-width="1" opacity="0.3"/>
+      </svg>
+      <div class="logo-text">
+        <span class="logo-name">PENTAGON.ai</span>
+        <span class="logo-tagline">Intelligent Math Solver</span>
+      </div>
+    </div>
+    <div class="status-group">
+      <div class="status-badge online" id="status-badge">
+        <span class="status-dot"></span>
+        <span id="status-text">ONLINE</span>
+      </div>
+      <span class="engine-tag" id="engine-tag">Engine: Groq AI + Math.js</span>
+    </div>
+  </header>
+
+
+  <!-- MAIN CARD -->
+  <div class="main-card">
+
+    <!-- TABS -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('text', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/>
+        </svg>
+        Type
+      </button>
+      <button class="tab-btn" onclick="switchTab('image', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/>
+          <polyline points="21 15 16 10 5 21"/>
+        </svg>
+        Scan
+      </button>
+    </div>
+
+    <!-- TEXT PANEL -->
+    <div class="panel active" id="panel-text">
+      <label class="input-label">Enter your math question</label>
+      <textarea class="math-textarea" id="math-input"
+        placeholder="e.g. What is the integral of sin(x)? · Solve x² + 5x + 6 = 0 · 2 + 2 · derivative of ln(x)…"
+        rows="4"></textarea>
+
+      <div class="examples">
+        <span class="examples-label">Try an example →</span>
+        <span class="ex-pill" onclick="fillExample(this)">integrate sin(x)</span>
+        <span class="ex-pill" onclick="fillExample(this)">solve x^2 - 5x + 6 = 0</span>
+        <span class="ex-pill" onclick="fillExample(this)">derivative of x^3 + 2x</span>
+        <span class="ex-pill" onclick="fillExample(this)">factorial(10)</span>
+        <span class="ex-pill" onclick="fillExample(this)">sqrt(144) + log(1000)</span>
+        <span class="ex-pill" onclick="fillExample(this)">pi * 7^2</span>
+        <span class="ex-pill" onclick="fillExample(this)">What is the speed of light?</span>
+      </div>
+
+      <div class="solve-row">
+        <button class="btn-solve" id="solve-btn-text" onclick="solveFromText()">
+          ⬡ &nbsp; Solve
+        </button>
+        <button class="btn-clear" onclick="clearAll()" title="Clear">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/>
+            <path d="M10 11v6"/><path d="M14 11v6"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- IMAGE PANEL -->
+    <div class="panel" id="panel-image">
+      <label class="input-label">Scan a math problem</label>
+      <div class="drop-zone" id="drop-zone">
+        <input type="file" id="img-input" accept="image/*" onchange="handleImageUpload(event)" />
+        <svg class="drop-icon" viewBox="0 0 64 64" fill="none" stroke="#6b7ab8" stroke-width="2">
+          <rect x="4" y="4" width="56" height="56" rx="6"/>
+          <circle cx="24" cy="24" r="6"/><polyline points="60 40 44 24 12 56"/><line x1="44" y1="4" x2="44" y2="20"/><line x1="36" y1="12" x2="52" y2="12"/>
+        </svg>
+        <p class="drop-title">Drop image or click to upload</p>
+        <p class="drop-sub">PNG, JPG, WEBP · Tesseract.js OCR</p>
+      </div>
+
+      <div class="preview-wrap" id="preview-wrap">
+        <img id="preview-img" src="" alt="Preview" />
+        <div class="ocr-overlay" id="ocr-overlay">
+          <span class="ocr-status-text" id="ocr-status">Scanning…</span>
+          <div class="ocr-bar"><div class="ocr-bar-fill" id="ocr-bar-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="extracted-box" id="extracted-box">
+        <span class="extracted-label">Extracted text (editable)</span>
+        <div id="extracted-text" contenteditable="true" style="outline:none; min-height:24px;"></div>
+      </div>
+
+      <div class="solve-row">
+        <button class="btn-solve" id="solve-btn-img" onclick="solveFromImage()" disabled>
+          ⬡ &nbsp; Solve Scanned
+        </button>
+        <button class="btn-clear" onclick="clearImage()" title="Clear image">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+  </div><!-- /main-card -->
+
+  <!-- RESULT SECTION -->
+  <div class="result-section" id="result-section">
+
+    <div class="result-header">
+      <svg class="result-pentagon" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#00d4ff"/>
+            <stop offset="100%" stop-color="#00e5a0"/>
+          </linearGradient>
+        </defs>
+        <polygon points="30,4 56,21 47,52 13,52 4,21" fill="rgba(0,212,255,0.08)" stroke="url(#rg)" stroke-width="2"/>
+        <polygon points="30,14 46,26 40,45 20,45 14,26" fill="rgba(0,229,160,0.06)" stroke="url(#rg)" stroke-width="1" opacity="0.5"/>
+      </svg>
+      <div class="result-meta">
+        <div class="result-title">Pentagon.ai Answer</div>
+        <div class="result-engine" id="result-engine-tag">—</div>
+      </div>
+    </div>
+
+    <div class="question-echo" id="question-echo">
+      <strong id="echo-q"></strong>
+    </div>
+
+    <div class="answer-card" id="answer-card">
+      <div class="answer-number" id="answer-main"></div>
+      <div class="answer-text" id="answer-sub"></div>
+      <div class="steps-section" id="steps-section" style="display:none">
+        <div class="steps-title">Computation Steps</div>
+        <div id="steps-list"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- HISTORY -->
+  <div class="history-section" id="history-section" style="display:none">
+    <div class="section-title">History</div>
+    <div class="history-list" id="history-list"></div>
+  </div>
+
+</div><!-- /wrapper -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   PENTAGON.AI — Core Logic
+═══════════════════════════════════════════════════════════════ */
+
+let isOnline = navigator.onLine;
+let history = [];
+let currentTab = 'text';
+
+// ── Network Detection ──
+function updateNetworkStatus() {
+  isOnline = navigator.onLine;
+  const badge = document.getElementById('status-badge');
+  const txt = document.getElementById('status-text');
+  const engine = document.getElementById('engine-tag');
+  badge.className = 'status-badge ' + (isOnline ? 'online' : 'offline');
+  txt.textContent = isOnline ? 'ONLINE' : 'OFFLINE';
+  engine.textContent = 'Engine: ' + (isOnline ? 'Groq AI + Math.js' : 'Math.js (Offline)');
+}
+
+window.addEventListener('online', updateNetworkStatus);
+window.addEventListener('offline', updateNetworkStatus);
+updateNetworkStatus();
+
+// ── Tab Switching ──
+function switchTab(name, btn) {
+  currentTab = name;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('panel-' + name).classList.add('active');
+}
+
+// ── Example Pills ──
+function fillExample(el) {
+  document.getElementById('math-input').value = el.textContent.trim();
+  document.getElementById('math-input').focus();
+}
+
+// ── Toast ──
+function showToast(msg, dur = 2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+
+// ── Clear ──
+function clearAll() {
+  document.getElementById('math-input').value = '';
+  document.getElementById('result-section').classList.remove('visible');
+}
+
+function clearImage() {
+  document.getElementById('img-input').value = '';
+  document.getElementById('preview-wrap').classList.remove('has-image');
+  document.getElementById('extracted-box').classList.remove('visible');
+  document.getElementById('extracted-text').textContent = '';
+  document.getElementById('solve-btn-img').disabled = true;
+  document.getElementById('result-section').classList.remove('visible');
+}
+
+// ── Image Upload + OCR ──
+async function handleImageUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const url = URL.createObjectURL(file);
+  const img = document.getElementById('preview-img');
+  img.src = url;
+
+  const wrap = document.getElementById('preview-wrap');
+  wrap.classList.add('has-image');
+
+  const overlay = document.getElementById('ocr-overlay');
+  overlay.classList.add('active');
+  document.getElementById('ocr-status').textContent = 'Initializing OCR…';
+  document.getElementById('ocr-bar-fill').style.width = '0%';
+  document.getElementById('solve-btn-img').disabled = true;
+  document.getElementById('extracted-box').classList.remove('visible');
+
+  try {
+    const result = await Tesseract.recognize(file, 'eng', {
+      logger: m => {
+        if (m.status === 'recognizing text') {
+          const pct = Math.round(m.progress * 100);
+          document.getElementById('ocr-bar-fill').style.width = pct + '%';
+          document.getElementById('ocr-status').textContent = `Scanning… ${pct}%`;
+        }
+      }
+    });
+
+    const text = result.data.text.trim();
+    overlay.classList.remove('active');
+
+    if (text) {
+      document.getElementById('extracted-text').textContent = text;
+      document.getElementById('extracted-box').classList.add('visible');
+      document.getElementById('solve-btn-img').disabled = false;
+      showToast('✓ Text extracted from image');
+    } else {
+      overlay.classList.remove('active');
+      showToast('No text found in image. Try a clearer photo.');
+    }
+  } catch (err) {
+    overlay.classList.remove('active');
+    showToast('OCR error: ' + err.message);
+  }
+}
+
+// drag-drop
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+dz.addEventListener('drop', e => {
+  e.preventDefault();
+  dz.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) {
+    const input = document.getElementById('img-input');
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    input.files = dt.files;
+    handleImageUpload({ target: { files: [file] } });
+  }
+});
+
+// ── Solve from Text Tab ──
+async function solveFromText() {
+  const q = document.getElementById('math-input').value.trim();
+  if (!q) { showToast('Please enter a math question.'); return; }
+  await solve(q);
+}
+
+// ── Solve from Image Tab ──
+async function solveFromImage() {
+  const q = document.getElementById('extracted-text').textContent.trim();
+  if (!q) { showToast('No extracted text found.'); return; }
+  await solve(q);
+}
+
+// ── Main Solve Function ──
+async function solve(question) {
+  const btn = document.getElementById(currentTab === 'text' ? 'solve-btn-text' : 'solve-btn-img');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Solving…';
+
+  hideResult();
+
+  try {
+    let answer, engine, steps = [];
+    const useGroq = (typeof PENTAGON_CONFIG !== 'undefined') && PENTAGON_CONFIG.useGroq;
+
+    // Pure math expressions (only digits, operators, math functions, no prose words)
+    // should always use Math.js — Groq returns intermediate steps, not final answers
+    function isPureMathExpr(q) {
+      // Strip known math function names and symbols, see if anything word-like remains
+      var stripped = q
+        .replace(/\b(sqrt|log|log10|log2|ln|sin|cos|tan|asin|acos|atan|exp|abs|ceil|floor|round|factorial|pi|mod|pow|nthRoot|cbrt|sign|gcd|lcm)\b/gi, '')
+        .replace(/[0-9+\-*/^().,\s%!]/g, '')
+        .trim();
+      // If only math symbols remain (or nothing), it's a pure expression
+      return stripped.length === 0;
+    }
+
+    if (isOnline && useGroq && !isPureMathExpr(question)) {
+      // ── Groq AI for natural language, word problems, science questions ──
+      try {
+        const res = await groqSolve(question);
+        answer = res.answer;
+        engine = 'Groq AI (llama-3.3-70b)';
+        steps = res.steps || [];
+      } catch (gerr) {
+        console.warn('Groq fallback:', gerr.message);
+        const res = mathJsSolve(question);
+        answer = res.answer;
+        engine = gerr.message === '__UNAVAILABLE__'
+          ? 'Math.js (Groq server unavailable)'
+          : 'Math.js (Groq fallback)';
+        steps = res.steps || [];
+      }
+    } else {
+      // Pure math expression, offline, or Groq disabled — use Math.js directly
+      const res = mathJsSolve(question);
+      answer = res.answer;
+      engine = (!isOnline || !useGroq) ? 'Math.js (Offline)' : 'Math.js';
+      steps = res.steps || [];
+    }
+
+    showResult(question, answer, engine, steps);
+    addHistory(question, answer, engine);
+
+  } catch (err) {
+    showError(err.message || 'An unknown error occurred.');
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '⬡ &nbsp; Solve';
+}
+
+// ── Groq AI Solver ──
+async function groqSolve(q) {
+  let response;
+  try {
+    response = await fetch('/groq', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: q })
+    });
+  } catch (err) {
+    throw new Error('__UNAVAILABLE__');
+  }
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    const msg = (data.error && (data.error.message || data.error)) || ('Groq error ' + response.status);
+    throw new Error(msg);
+  }
+
+  const data = await response.json();
+  return { answer: data.answer, steps: [] };
+}
+
+// ── Math.js Solver (Offline) ──
+function mathJsSolve(q) {
+  const steps = [];
+  // Always work against the ORIGINAL, unmodified query for NL matching
+  const raw = q.trim();
+  const rawL = raw.toLowerCase();
+
+  // ══════════════════════════════════════════════════════
+  // STAGE 1 — CONSTANTS  (checked first, before any stripping)
+  // ══════════════════════════════════════════════════════
+  const CONSTANTS = [
+    { re: /speed\s+of\s+light/i,                       answer: '299,792,458 m/s',       note: 'Speed of light in a vacuum (c)' },
+    { re: /speed\s+of\s+sound/i,                       answer: '343 m/s',               note: 'Speed of sound in air at 20 °C' },
+    { re: /gravitational\s+(constant|acceleration)|value\s+of\s+g\b/i, answer: '9.80665 m/s²', note: 'Standard gravitational acceleration (g)' },
+    { re: /planck'?s?\s+constant/i,                    answer: '6.626 × 10⁻³⁴ J·s',    note: "Planck's constant (h)" },
+    { re: /avogadro'?s?\s+(number|constant)/i,         answer: '6.022 × 10²³ mol⁻¹',   note: "Avogadro's number (Nₐ)" },
+    { re: /boltzmann'?s?\s+constant/i,                 answer: '1.381 × 10⁻²³ J/K',    note: "Boltzmann constant (k_B)" },
+    { re: /charge\s+of\s+(an?\s+)?electron|electron\s+charge/i, answer: '1.602 × 10⁻¹⁹ C', note: 'Elementary charge (e)' },
+    { re: /mass\s+of\s+(an?\s+)?electron/i,            answer: '9.109 × 10⁻³¹ kg',     note: 'Electron rest mass (mₑ)' },
+    { re: /mass\s+of\s+(a\s+)?proton/i,                answer: '1.6726 × 10⁻²⁷ kg',    note: 'Proton rest mass (mₚ)' },
+    { re: /universal\s+gas\s+constant|ideal\s+gas\s+constant/i, answer: '8.314 J/(mol·K)', note: 'Universal gas constant (R)' },
+    { re: /golden\s+ratio/i,                           answer: '1.61803398874989…',      note: 'Golden ratio (φ)' },
+    { re: /euler'?s?\s+number|\bnumber\s+e\b/i,        answer: '2.71828182845905…',      note: "Euler's number (e)" },
+  ];
+  for (var ci = 0; ci < CONSTANTS.length; ci++) {
+    if (CONSTANTS[ci].re.test(rawL)) {
+      steps.push({ text: CONSTANTS[ci].note });
+      return { answer: CONSTANTS[ci].answer, steps };
+    }
+  }
+
+  // ══════════════════════════════════════════════════════
+  // STAGE 2 — WORD PROBLEMS  (checked against original query)
+  // ══════════════════════════════════════════════════════
+
+  // ── 2a. Distance / Time → Speed  ──────────────────────
+  // "travels 60 km in 2 hours", "covers 100 miles in 45 minutes"
+  var dtm = rawL.match(/(\d+\.?\d*)\s*(km|kilometer|mile|meter|m)\w*\b[^.?!]*?\bin\b[^.?!]*?(\d+\.?\d*)\s*(hour|hr|minute|min|second|sec)\w*/i);
+  if (dtm) {
+    var dist = parseFloat(dtm[1]);
+    var dUnit = dtm[2].toLowerCase();
+    var time = parseFloat(dtm[3]);
+    var tUnit = dtm[4].toLowerCase();
+    var timeH = tUnit.startsWith('min') ? time / 60 : tUnit.startsWith('sec') ? time / 3600 : time;
+    var speed = dist / timeH;
+    var sUnit = dUnit.startsWith('m') && !dUnit.startsWith('mi') ? 'm/s' : (dUnit.startsWith('mi') ? 'mph' : 'km/h');
+    var sVal = sUnit === 'm/s' ? +(dist / (timeH * 3600)).toFixed(4) : +speed.toFixed(4);
+    steps.push({ text: 'Formula: Speed = Distance ÷ Time' });
+    steps.push({ text: 'Distance = ' + dist + ' ' + dUnit });
+    steps.push({ text: 'Time = ' + time + ' ' + tUnit + ' = ' + +timeH.toFixed(6) + ' hours' });
+    steps.push({ text: 'Speed = ' + dist + ' ÷ ' + +timeH.toFixed(6) + ' = ' + sVal + ' ' + sUnit });
+    return { answer: sVal + ' ' + sUnit, steps };
+  }
+
+  // ── 2b. Speed / Time → Distance  ──────────────────────
+  // "car going 80 km/h for 3 hours"
+  var stm = rawL.match(/(\d+\.?\d*)\s*(km\s*\/\s*h|kmh|km\s+per\s+hour|mph|miles\s+per\s+hour|m\s*\/\s*s)[^.?!]*?(\d+\.?\d*)\s*(hour|hr|minute|min)\w*/i);
+  if (stm) {
+    var spd = parseFloat(stm[1]);
+    var spdU = stm[2];
+    var t = parseFloat(stm[3]);
+    var tU = stm[4];
+    var tH = tU.startsWith('min') ? t / 60 : t;
+    var d = spd * tH;
+    var dU = /mph|mile/i.test(spdU) ? 'miles' : 'km';
+    steps.push({ text: 'Formula: Distance = Speed × Time' });
+    steps.push({ text: 'Speed = ' + spd + ' ' + spdU });
+    steps.push({ text: 'Time = ' + t + ' ' + tU + ' = ' + +tH.toFixed(6) + ' hours' });
+    steps.push({ text: 'Distance = ' + spd + ' × ' + +tH.toFixed(6) + ' = ' + +d.toFixed(4) + ' ' + dU });
+    return { answer: +d.toFixed(4) + ' ' + dU, steps };
+  }
+
+  // ── 2c. Percentage  ────────────────────────────────────
+  var pctM = rawL.match(/(\d+\.?\d*)\s*(?:%|percent(?:age)?)\s+of\s+(\d+\.?\d*)/i);
+  if (pctM) {
+    var pct = parseFloat(pctM[1]), pNum = parseFloat(pctM[2]);
+    var pRes = (pct / 100) * pNum;
+    steps.push({ text: pct + '% of ' + pNum + ' = (' + pct + ' / 100) × ' + pNum + ' = ' + +pRes.toFixed(6) });
+    return { answer: '' + +pRes.toFixed(6), steps };
+  }
+
+  // ── 2d. Simple Interest  ───────────────────────────────
+  var siM = rawL.match(/(\d+\.?\d*)[^%\d]*(?:at|@|rate\s+of?)[^%\d]*(\d+\.?\d*)\s*%[^.\d]*(\d+\.?\d*)\s*(?:year|yr)\w*/i);
+  if (siM) {
+    var P = parseFloat(siM[1]), R = parseFloat(siM[2]), T = parseFloat(siM[3]);
+    var SI = P * R * T / 100;
+    steps.push({ text: 'SI = (P × R × T) / 100' });
+    steps.push({ text: 'SI = (' + P + ' × ' + R + ' × ' + T + ') / 100 = ' + +SI.toFixed(4) });
+    return { answer: 'Simple Interest = ' + +SI.toFixed(4), steps };
+  }
+
+  // ── 2e. Area of circle  ────────────────────────────────
+  var acM = rawL.match(/area\s+of\s+a?\s*circle[^.?!]*?radius\s*[=:of]*\s*(\d+\.?\d*)/i)
+            || rawL.match(/circle[^.?!]*?radius\s*[=:of]*\s*(\d+\.?\d*)[^.?!]*?area/i);
+  if (acM) {
+    var acR = parseFloat(acM[1]);
+    var acA = Math.PI * acR * acR;
+    steps.push({ text: 'A = π × r²' });
+    steps.push({ text: 'A = π × ' + acR + '² = π × ' + acR*acR + ' = ' + +acA.toFixed(6) });
+    return { answer: +acA.toFixed(6) + ' sq units', steps };
+  }
+
+  // ── 2h. Prime Numbers ─────────────────────────────────
+  // "nth prime", "10th prime", "prime number 7", "is 97 prime", "primes up to 50"
+  var isPrimeQ = rawL.match(/is\s+(\d+)\s+(?:a\s+)?prime/i);
+  if (isPrimeQ) {
+    var n = parseInt(isPrimeQ[1]);
+    var ip = isPrime(n);
+    steps.push({ text: n + (ip ? ' is a prime number' : ' is not a prime number') });
+    if (!ip) {
+      var factors = primeFactors(n);
+      steps.push({ text: 'Factors: ' + factors.join(' x ') });
+    }
+    return { answer: n + (ip ? ' is prime' : ' is not prime'), steps };
+  }
+
+  var nthPrimeQ = rawL.match(/(?:what\s+is\s+)?(?:the\s+)?(\d+)(?:st|nd|rd|th)?\s+prime(?:\s+number)?/i)
+                || rawL.match(/prime\s+number\s+(\d+)/i);
+  if (nthPrimeQ) {
+    var nth = parseInt(nthPrimeQ[1]);
+    if (nth < 1) throw new Error('Prime index must be 1 or greater.');
+    if (nth > 10000) throw new Error('Too large — ask Groq AI for primes beyond the 10,000th.');
+    var p = nthPrime(nth);
+    steps.push({ text: 'Counting primes: 2, 3, 5, 7, 11, 13…' });
+    steps.push({ text: 'The ' + nth + ordSuffix(nth) + ' prime number is ' + p });
+    return { answer: p + '', steps };
+  }
+
+  var primesUpTo = rawL.match(/primes?\s+(?:up\s+to|below|under|less\s+than)\s+(\d+)/i)
+                || rawL.match(/list\s+(?:all\s+)?primes?\s+(?:to|up\s+to)\s+(\d+)/i);
+  if (primesUpTo) {
+    var lim = parseInt(primesUpTo[1]);
+    if (lim > 10000) throw new Error('Limit too large — try under 10,000.');
+    var ps = sieve(lim);
+    steps.push({ text: 'Sieve of Eratosthenes up to ' + lim });
+    steps.push({ text: 'Found ' + ps.length + ' primes' });
+    return { answer: ps.join(', '), steps };
+  }
+
+  var primeFactQ = rawL.match(/prime\s+factors?\s+of\s+(\d+)/i)
+                || rawL.match(/factori[sz]e\s+(\d+)/i)
+                || rawL.match(/factori[sz]ation\s+of\s+(\d+)/i);
+  if (primeFactQ) {
+    var pn = parseInt(primeFactQ[1]);
+    var pf = primeFactors(pn);
+    steps.push({ text: pn + ' = ' + pf.join(' × ') });
+    return { answer: pf.join(' x '), steps };
+  }
+  if (/pythag|hypoten/i.test(rawL)) {
+    var pyM = rawL.match(/(\d+\.?\d*)[^\d]+(\d+\.?\d*)/);
+    if (pyM) {
+      var pyA = parseFloat(pyM[1]), pyB = parseFloat(pyM[2]);
+      var pyC = Math.sqrt(pyA*pyA + pyB*pyB);
+      steps.push({ text: 'c = √(a² + b²) = √(' + pyA + '² + ' + pyB + '²) = √' + (pyA*pyA + pyB*pyB) });
+      return { answer: +pyC.toFixed(6), steps };
+    }
+  }
+
+  // ── 2g. Unit Conversions  ──────────────────────────────
+  // Handles: "convert X unit to unit", "X unit in unit", "X unit to unit"
+  var convM = rawL.match(/(?:convert\s+)?(\d+\.?\d*)\s*([a-z°µ\/]+[\w°]*)\s+(?:to|in|into)\s+([a-z°µ\/]+[\w°]*)/i);
+  if (convM) {
+    var convVal = parseFloat(convM[1]);
+    var fromU   = convM[2].trim();
+    var toU     = convM[3].trim().replace(/\?$/, '');
+
+    // Temperature handled manually (math.js unit system doesn't do offset-based temp)
+    var tempFrom = normTemp(fromU), tempTo = normTemp(toU);
+    if (tempFrom && tempTo) {
+      var tempC = toC(convVal, tempFrom);
+      var tempResult = fromC(tempC, tempTo);
+      steps.push({ text: 'Convert to Celsius first: ' + convVal + ' ' + tempFrom + ' → ' + +tempC.toFixed(6) + ' °C' });
+      steps.push({ text: 'Convert to target: ' + +tempC.toFixed(6) + ' °C → ' + +tempResult.toFixed(6) + ' ' + tempTo });
+      return { answer: +tempResult.toFixed(4) + ' ' + tempTo, steps };
+    }
+
+    // All other units — let math.js handle it
+    try {
+      var convExpr = convVal + ' ' + fromU + ' to ' + toU;
+      var convResult = math.evaluate(convExpr);
+      steps.push({ text: convVal + ' ' + fromU + ' → ' + toU });
+      return { answer: convResult.toString(), steps };
+    } catch (convErr) {
+      // math.js unit failed — try common manual conversions
+      var manual = manualConvert(convVal, fromU, toU);
+      if (manual !== null) {
+        steps.push({ text: convVal + ' ' + fromU + ' → ' + toU });
+        return { answer: +manual.toFixed(4) + ' ' + toU, steps };
+      }
+      // Don't throw — fall through to symbolic stage; Groq AI will handle it if server is running
+    }
+  }
+
+  // ══════════════════════════════════════════════════════
+  // STAGE 3 — SYMBOLIC / NUMERIC MATH
+  // Apply NL substitutions to get a clean math expression
+  // ══════════════════════════════════════════════════════
+  var expr = raw;
+  var nlSubs = [
+    [/^(?:what\s+is|calculate|compute|find|evaluate|solve)\s+/i, ''],
+    [/\?+$/, ''],
+    [/\bsquare\s+root\s+of\b/gi, 'sqrt'],
+    [/\bfactorial\s+of\s+(\d+)/i, function(_,n){ return 'factorial('+n+')'; }],
+    [/\bto\s+the\s+power\s+of\b/gi, '^'],
+    [/\btimes\b/gi, '*'],
+    [/\bdivided\s+by\b/gi, '/'],
+    [/\bplus\b/gi, '+'],
+    [/\bminus\b/gi, '-'],
+    [/\bmod(?:ulo)?\b/gi, '%'],
+    [/\bpercent(?:age)?\b/gi, '%'],
+  ];
+  for (var ni = 0; ni < nlSubs.length; ni++) {
+    expr = expr.replace(nlSubs[ni][0], nlSubs[ni][1]);
+  }
+  expr = expr.trim();
+  steps.push({ text: 'Expression: ' + expr });
+
+  // Handle equation solving  e.g. x^2 - 5x + 6 = 0
+  if (expr.includes('=')) {
+    const eqIdx = expr.indexOf('=');
+    const lhsStr = expr.slice(0, eqIdx).trim();
+    const rhsStr = expr.slice(eqIdx + 1).trim() || '0';
+    steps.push({ text: `Solving: ${lhsStr} = ${rhsStr}` });
+
+    // Detect variable (prefer x, then first letter found)
+    const varMatch = lhsStr.match(/[a-df-wyzA-DF-WYZ]/) || lhsStr.match(/[a-zA-Z]/);
+    const variable = varMatch ? varMatch[0] : 'x';
+
+    try {
+      // Build f(variable) = lhs - rhs
+      const fExpr = math.parse(`(${lhsStr}) - (${rhsStr})`);
+      const scope = {};
+      const evalAt = v => { scope[variable] = v; return fExpr.evaluate(scope); };
+
+      // Simplify for display
+      let simplified = lhsStr + ' - (' + rhsStr + ')';
+      try { simplified = math.simplify(fExpr).toString(); } catch {}
+      steps.push({ text: `Rearranged: f(${variable}) = ${simplified} = 0` });
+
+      // ── Polynomial degree detection via finite differences ──
+      // Sample f at 0,1,2,3 — if 2nd differences are constant → quadratic
+      //                        if 1st differences are constant → linear
+      const f0 = evalAt(0), f1 = evalAt(1), f2 = evalAt(2), f3 = evalAt(3);
+      const d1a = f1 - f0, d1b = f2 - f1, d1c = f3 - f2;
+      const d2a = d1b - d1a, d2b = d1c - d1b;
+      const EPS = 1e-7;
+
+      const isLinear    = Math.abs(d2a) < EPS && Math.abs(d2b) < EPS && Math.abs(d1a) > EPS;
+      const isQuadratic = Math.abs(d2a - d2b) < EPS && Math.abs(d2a) > EPS;
+
+      if (isLinear) {
+        // f(v) = a·v + b  →  a = Δf, b = f(0)
+        const a = d1a, b = f0;
+        const root = -b / a;
+        steps.push({ text: `Linear: ${+a.toFixed(6)}·${variable} + ${+b.toFixed(6)} = 0` });
+        steps.push({ text: `${variable} = ${+(-b).toFixed(6)} / ${+a.toFixed(6)}` });
+        return { answer: `${variable} = ${+root.toFixed(8)}`, steps };
+      }
+
+      if (isQuadratic) {
+        // Recover coefficients from finite differences:
+        // c = f(0), a = Δ²/2, b = Δ¹(0) - a
+        const c = f0, a = d2a / 2, b = d1a - a;
+        const disc = b * b - 4 * a * c;
+
+        // Round coefficients to nearest integer if very close (remove float noise)
+        const ra = Math.round(a*1e6)/1e6, rb = Math.round(b*1e6)/1e6, rc = Math.round(c*1e6)/1e6;
+        const rDisc = Math.round(disc*1e6)/1e6;
+
+        steps.push({ text: `Quadratic: a=${ra}, b=${rb}, c=${rc}` });
+        steps.push({ text: `Discriminant Δ = b² − 4ac = ${rb}² − 4(${ra})(${rc}) = ${rDisc}` });
+        steps.push({ text: `${variable} = (−b ± √Δ) / 2a` });
+
+        if (rDisc < 0) {
+          const re = -rb / (2 * ra);
+          const im = Math.sqrt(-rDisc) / (2 * ra);
+          // Format as LaTeX: x = re ± im·i
+          const reStr = fmtExact(re), imStr = fmtExact(Math.abs(im));
+          steps.push({ text: `No real roots — complex roots` });
+          return { answer: `${variable} = ${reStr} \\pm ${imStr}i`, steps };
+        }
+
+        // Try to express discriminant as exact surd
+        const sqrtDisc = Math.sqrt(rDisc);
+        const negB = -rb;
+        const twoA = 2 * ra;
+
+        if (Math.abs(sqrtDisc - Math.round(sqrtDisc)) < 1e-6) {
+          // Perfect square — integer roots
+          const sq = Math.round(sqrtDisc);
+          const x1 = (negB + sq) / twoA, x2 = (negB - sq) / twoA;
+          steps.push({ text: `√${rDisc} = ${sq} (perfect square)` });
+          if (Math.abs(x1 - x2) < 1e-9) {
+            return { answer: `${variable} = ${fmtExact(x1)} \\text{ (repeated root)}`, steps };
+          }
+          return { answer: `${variable} = ${fmtExact(x1)}\n${variable} = ${fmtExact(x2)}`, steps };
+        } else {
+          // Irrational — express as exact surd LaTeX
+          // Simplify: (negB ± √rDisc) / twoA
+          // Factor out GCD to simplify surd
+          const discInt = Math.round(rDisc);
+          const simplified = simplifySurd(negB, discInt, twoA);
+          const { coeff, surdN, denom, outside } = simplified;
+
+          let surdStr;
+          if (surdN === 1) {
+            surdStr = `${outside}`;
+          } else if (coeff === 1) {
+            surdStr = denom === 1
+              ? `${outside} \\pm \\sqrt{${surdN}}`
+              : `${outside} \\pm \\dfrac{\\sqrt{${surdN}}}{${denom}}`;
+          } else {
+            surdStr = denom === 1
+              ? `${outside} \\pm \\dfrac{${coeff}\\sqrt{${surdN}}}{1}`
+              : `${outside} \\pm \\dfrac{${coeff}\\sqrt{${surdN}}}{${denom}}`;
+          }
+
+          const x1dec = +((negB + sqrtDisc) / twoA).toFixed(4);
+          const x2dec = +((negB - sqrtDisc) / twoA).toFixed(4);
+          steps.push({ text: `√${discInt} cannot be simplified further` });
+          steps.push({ text: `Exact: (${negB} ± √${discInt}) / ${twoA}` });
+          steps.push({ text: `Decimal: ${variable} ≈ ${x1dec} or ${variable} ≈ ${x2dec}` });
+
+          // Return exact LaTeX on two lines
+          const [latexP, latexM] = buildExactRoots(variable, negB, discInt, twoA);
+          return { answer: latexP + '\n' + latexM, steps };
+        }
+      }
+
+      // ── General: scan for all real roots in [-200, 200] ──
+      steps.push({ text: `Solving numerically for ${variable} in [−200, 200]…` });
+      const roots = findAllRoots(evalAt, -200, 200);
+      if (roots.length > 0) {
+        const fmt = roots.map(r => `${variable} ≈ ${+r.toFixed(6)}`).join('  ,  ');
+        return { answer: fmt, steps };
+      }
+      throw new Error('No real roots found in [−200, 200].');
+
+    } catch (e) {
+      throw new Error(`Could not solve "${lhsStr} = ${rhsStr}": ${e.message}`);
+    }
+  }
+
+  // Derivative
+  const derivMatch = q.match(/deriv(?:ative)?\s+of\s+(.+)/i);
+  if (derivMatch) {
+    try {
+      const fn = derivMatch[1].replace(/with\s+respect\s+to\s+\w+/i, '').trim();
+      const varM = fn.match(/[a-zA-Z]/);
+      const v = varM ? varM[0] : 'x';
+      const d = math.derivative(fn, v);
+      const simplified = math.simplify(d);
+      steps.push({ text: 'd/d' + v + ' [' + fn + ']' });
+      steps.push({ text: '= ' + simplified.toString() });
+      // Return LaTeX via toTex() so KaTeX renders it beautifully
+      const latex = simplified.toTex({ parenthesis: 'auto' });
+      return { answer: latex, steps };
+    } catch (e) { throw new Error('Could not compute derivative: ' + e.message); }
+  }
+
+  // Integration (basic)
+  const intMatch = q.match(/integrat(?:e|ion\s+of)\s+(.+?)(?:\s+d[a-z])?$/i);
+  if (intMatch) {
+    const fn = intMatch[1].trim();
+    steps.push({ text: 'Integrating: ∫ ' + fn + ' dx' });
+    const intResult = trySymbolicIntegral(fn);
+    if (intResult) return { answer: intResult + ' + C', steps };
+    throw new Error('Symbolic integration is limited offline. Run server.js for Groq AI to handle this.');
+  }
+
+  // Direct evaluation — force numeric result
+  try {
+    steps.push({ text: 'Evaluating: ' + expr });
+    // Use math.evaluate with numeric scope to force pi, e etc to their values
+    const result = math.evaluate(expr);
+    let formatted;
+    if (typeof result === 'number') {
+      // Round off floating point noise (e.g. 153.93804002589985 → 153.9380400259)
+      formatted = Number.isInteger(result)
+        ? result.toString()
+        : +parseFloat(result.toPrecision(10)) + '';
+    } else if (result && typeof result === 'object' && typeof result.toNumber === 'function') {
+      // math.js Unit or BigNumber
+      formatted = result.toString();
+    } else if (result && typeof result === 'object' && result.re !== undefined) {
+      // Complex number
+      formatted = result.toString();
+    } else {
+      // Symbolic result (e.g. SymbolNode) — evaluate numerically with math.evaluate scope
+      try {
+        const num = math.evaluate(expr, { pi: Math.PI, e: Math.E, phi: 1.6180339887 });
+        formatted = typeof num === 'number'
+          ? (+parseFloat(num.toPrecision(10)) + '')
+          : num.toString();
+      } catch (_) {
+        formatted = result.toString();
+      }
+    }
+    steps.push({ text: '= ' + formatted });
+    return { answer: formatted, steps };
+  } catch (e) {
+    var isNL = /[a-zA-Z]{4,}/.test(expr) && !/\d/.test(expr.replace(/[a-zA-Z]/g,''));
+    if (isNL) {
+      throw new Error('This looks like a word problem. Run server.js and Groq AI will handle it, or rephrase as a math expression.');
+    }
+    throw new Error('Cannot evaluate: "' + expr + '". Check your expression or start server.js for Groq AI support.');
+  }
+}
+
+// Bisection on a known bracket [a,b] where f(a)·f(b) <= 0
+function bisect(fn, a, b, tol = 1e-10, maxIter = 80) {
+  try {
+    let fa = fn(a), fb = fn(b);
+    if (!isFinite(fa) || !isFinite(fb)) return null;
+    if (fa * fb > 0) return null;
+    for (let i = 0; i < maxIter; i++) {
+      const m = (a + b) / 2, fm = fn(m);
+      if (Math.abs(fm) < tol || (b - a) / 2 < tol) return m;
+      if (fa * fm <= 0) { b = m; fb = fm; } else { a = m; fa = fm; }
+    }
+    return (a + b) / 2;
+  } catch { return null; }
+}
+
+// Scan [lo, hi] in steps, collect all sign-change brackets, bisect each
+function findAllRoots(fn, lo, hi, step) {
+  lo = lo || -200; hi = hi || 200; step = step || 0.5;
+  const roots = [];
+  try {
+    let prev = fn(lo);
+    for (let x = lo + step; x <= hi; x += step) {
+      let cur;
+      try { cur = fn(x); } catch { prev = NaN; continue; }
+      if (isFinite(prev) && isFinite(cur) && prev * cur <= 0) {
+        const r = bisect(fn, x - step, x);
+        if (r !== null && !roots.some(function(e){ return Math.abs(e - r) < 1e-4; }))
+          roots.push(r);
+      }
+      if (Math.abs(cur) < 1e-12 && !roots.some(function(e){ return Math.abs(e - x) < 1e-4; }))
+        roots.push(x);
+      prev = cur;
+    }
+  } catch {}
+  return roots.sort(function(a, b){ return a - b; });
+}
+
+// ── Temperature helpers ──
+function normTemp(u) {
+  u = u.toLowerCase().replace(/°/g, '').trim();
+  if (u === 'f' || u === 'fahrenheit') return 'fahrenheit';
+  if (u === 'c' || u === 'celsius' || u === 'centigrade') return 'celsius';
+  if (u === 'k' || u === 'kelvin') return 'kelvin';
+  if (u === 'r' || u === 'rankine') return 'rankine';
+  return null;
+}
+function toC(val, scale) {
+  if (scale === 'celsius')    return val;
+  if (scale === 'fahrenheit') return (val - 32) * 5/9;
+  if (scale === 'kelvin')     return val - 273.15;
+  if (scale === 'rankine')    return (val - 491.67) * 5/9;
+}
+function fromC(c, scale) {
+  if (scale === 'celsius')    return c;
+  if (scale === 'fahrenheit') return c * 9/5 + 32;
+  if (scale === 'kelvin')     return c + 273.15;
+  if (scale === 'rankine')    return (c + 273.15) * 9/5;
+}
+
+// ── Manual unit conversions (for units math.js might reject) ──
+// ── Exact-form / surd helpers ──
+
+// Format a number as exact fraction or integer (no unnecessary decimals)
+function fmtExact(n) {
+  if (Number.isInteger(n)) return '' + n;
+  // Try to express as simple fraction p/q with small denominator
+  for (var q = 2; q <= 100; q++) {
+    var p = Math.round(n * q);
+    if (Math.abs(p / q - n) < 1e-9) {
+      var g = gcd(Math.abs(p), q);
+      return (p/g) + '/' + (q/g);
+    }
+  }
+  return +n.toFixed(6) + '';
+}
+
+function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
+
+// Simplify √n — return { coeff, n } where original √n = coeff·√n_simplified
+function simplifyRadical(n) {
+  n = Math.round(Math.abs(n));
+  var coeff = 1;
+  for (var i = 2; i * i <= n; i++) {
+    while (n % (i * i) === 0) { coeff *= i; n = Math.floor(n / (i * i)); }
+  }
+  return { coeff: coeff, n: n };
+}
+
+// Build surd info for (negB ± √discInt) / twoA
+function simplifySurd(negB, discInt, twoA) {
+  var rad = simplifyRadical(discInt);
+  var g = gcd(gcd(Math.abs(negB), rad.coeff), Math.abs(twoA));
+  return {
+    outside: fmtExact(negB / twoA),  // rational part
+    coeff: rad.coeff / g,
+    surdN: rad.n,
+    denom: Math.abs(twoA) / g
+  };
+}
+
+// Build two LaTeX root strings: x = (negB + √disc) / twoA  and  x = (negB - √disc) / twoA
+function buildExactRoots(variable, negB, discInt, twoA) {
+  var rad = simplifyRadical(discInt);
+  // Simplify (negB ± coeff√rad.n) / twoA
+  // GCD of negB, coeff, twoA
+  var g = gcd(gcd(Math.abs(negB), rad.coeff), Math.abs(twoA));
+  var nb = negB / g, co = rad.coeff / g, tw = twoA / g;
+
+  function fmt(sign) {
+    var surdPart = co === 1 ? '\\sqrt{' + rad.n + '}' : co + '\\sqrt{' + rad.n + '}';
+    var numerator = (nb === 0 ? '' : nb + (sign > 0 ? ' + ' : ' - ')) + surdPart;
+    if (nb === 0 && sign < 0) numerator = '-' + surdPart;
+    if (Math.abs(tw) === 1) {
+      return variable + ' = ' + (tw < 0 ? '-(' + numerator + ')' : numerator);
+    }
+    return variable + ' = \\dfrac{' + numerator + '}{' + tw + '}';
+  }
+
+  return [fmt(1), fmt(-1)];
+}
+
+// ── Prime helpers ──
+function isPrime(n) {
+  if (n < 2) return false;
+  if (n === 2) return true;
+  if (n % 2 === 0) return false;
+  for (var i = 3; i <= Math.sqrt(n); i += 2)
+    if (n % i === 0) return false;
+  return true;
+}
+function nthPrime(n) {
+  var count = 0, num = 1;
+  while (count < n) { num++; if (isPrime(num)) count++; }
+  return num;
+}
+function sieve(limit) {
+  var arr = new Array(limit + 1).fill(true);
+  arr[0] = arr[1] = false;
+  for (var i = 2; i * i <= limit; i++)
+    if (arr[i]) for (var j = i*i; j <= limit; j += i) arr[j] = false;
+  var result = [];
+  for (var k = 2; k <= limit; k++) if (arr[k]) result.push(k);
+  return result;
+}
+function primeFactors(n) {
+  var factors = [];
+  for (var d = 2; d * d <= n; d++)
+    while (n % d === 0) { factors.push(d); n = Math.floor(n / d); }
+  if (n > 1) factors.push(n);
+  return factors.length ? factors : [n];
+}
+function ordSuffix(n) {
+  var s = ['th','st','nd','rd'], v = n % 100;
+  return s[(v-20)%10] || s[v] || s[0];
+}
+
+function manualConvert(val, from, to) {
+  from = from.toLowerCase(); to = to.toLowerCase();
+  // Length
+  var length = { m:1, meter:1, meters:1, metre:1, metres:1,
+    km:1000, kilometer:1000, kilometres:1000,
+    cm:0.01, centimeter:0.01, mm:0.001, millimeter:0.001,
+    mile:1609.344, miles:1609.344, mi:1609.344,
+    yard:0.9144, yards:0.9144, yd:0.9144,
+    foot:0.3048, feet:0.3048, ft:0.3048,
+    inch:0.0254, inches:0.0254, 'in':0.0254 };
+  if (length[from] && length[to]) return val * length[from] / length[to];
+  // Mass
+  var mass = { kg:1, kilogram:1, kilograms:1, g:0.001, gram:0.001, grams:0.001,
+    mg:1e-6, milligram:1e-6, lb:0.453592, lbs:0.453592, pound:0.453592, pounds:0.453592,
+    oz:0.0283495, ounce:0.0283495, ounces:0.0283495, tonne:1000, ton:907.185, tons:907.185 };
+  if (mass[from] && mass[to]) return val * mass[from] / mass[to];
+  // Volume
+  var vol = { l:1, liter:1, liters:1, litre:1, litres:1,
+    ml:0.001, milliliter:0.001, cl:0.01,
+    gallon:3.78541, gallons:3.78541, gal:3.78541,
+    quart:0.946353, quarts:0.946353, qt:0.946353,
+    pint:0.473176, pints:0.473176, pt:0.473176,
+    cup:0.236588, cups:0.236588,
+    floz:0.0295735, 'fl oz':0.0295735 };
+  if (vol[from] && vol[to]) return val * vol[from] / vol[to];
+  // Speed
+  var speed = { 'km/h':1, kmh:1, kph:1, 'km/hr':1,
+    mph:1.60934, 'miles/h':1.60934, 'miles/hr':1.60934,
+    'm/s':0.277778, ms:0.277778,
+    knot:1.852, knots:1.852 };
+  if (speed[from] && speed[to]) return val * speed[from] / speed[to];
+  // Energy
+  var energy = { j:1, joule:1, joules:1, kj:1000, kilojoule:1000,
+    cal:4.184, calorie:4.184, calories:4.184,
+    kcal:4184, kilocalorie:4184, 'wh':3600, 'kwh':3600000,
+    btu:1055.06, ev:1.602e-19 };
+  if (energy[from] && energy[to]) return val * energy[from] / energy[to];
+  // Pressure
+  var pres = { pa:1, pascal:1, kpa:1000, mpa:1e6,
+    bar:100000, atm:101325, atmosphere:101325,
+    psi:6894.76, torr:133.322, mmhg:133.322 };
+  if (pres[from] && pres[to]) return val * pres[from] / pres[to];
+  // Data
+  var data = { b:1, byte:1, bytes:1, kb:1024, kilobyte:1024, mb:1048576, megabyte:1048576,
+    gb:1073741824, gigabyte:1073741824, tb:1099511627776 };
+  if (data[from] && data[to]) return val * data[from] / data[to];
+  return null;
+}
+function trySymbolicIntegral(fn) {
+  fn = fn.trim();
+  // x^n → x^(n+1)/(n+1)
+  const pMatch = fn.match(/^x\^(-?\d+\.?\d*)$/);
+  if (pMatch) {
+    const n = parseFloat(pMatch[1]);
+    if (n === -1) return 'ln|x|';
+    return `x^${n+1}/${n+1}`;
+  }
+  if (fn === 'x') return 'x^2/2';
+  if (fn === '1' || fn === '') return 'x';
+  if (/^sin\(x\)$/i.test(fn)) return '-cos(x)';
+  if (/^cos\(x\)$/i.test(fn)) return 'sin(x)';
+  if (/^tan\(x\)$/i.test(fn)) return '-ln|cos(x)|';
+  if (/^e\^x$/i.test(fn) || fn === 'exp(x)') return 'e^x';
+  if (/^1\/x$/.test(fn) || fn === 'x^(-1)') return 'ln|x|';
+  if (/^sec\^2\(x\)$/i.test(fn)) return 'tan(x)';
+  // ax^n
+  const axMatch = fn.match(/^(-?\d+\.?\d*)\s*\*?\s*x\^(-?\d+\.?\d*)$/);
+  if (axMatch) {
+    const a = parseFloat(axMatch[1]), n = parseFloat(axMatch[2]);
+    if (n === -1) return `${a}·ln|x|`;
+    return `${a/(n+1)}·x^${n+1}`;
+  }
+  // ax
+  const axLin = fn.match(/^(-?\d+\.?\d*)\s*\*?\s*x$/);
+  if (axLin) return `${parseFloat(axLin[1])/2}x^2`;
+  return null;
+}
+
+// ── Display Result ──
+function showResult(q, answer, engine, steps) {
+  document.getElementById('result-section').classList.add('visible');
+  document.getElementById('echo-q').textContent = q;
+  document.getElementById('result-engine-tag').textContent = 'Solved with ' + engine;
+
+  function renderLine(line) {
+    line = line.trim();
+    if (!line) return '';
+    // Only attempt KaTeX if the string contains actual LaTeX (backslash commands)
+    if (line.indexOf('\\') !== -1 && typeof katex !== 'undefined') {
+      try {
+        return katex.renderToString(line, { throwOnError: false, displayMode: false });
+      } catch(e) {}
+    }
+    return '<span>' + escHtml(line) + '</span>';
+  }
+
+  function renderAnswer(text) {
+    const lines = text.split('\n').map(function(s){ return s.trim(); }).filter(Boolean);
+    return lines.map(function(line){
+      return '<div style="margin-bottom:8px">' + renderLine(line) + '</div>';
+    }).join('');
+  }
+
+  const mainEl = document.getElementById('answer-main');
+  const subEl  = document.getElementById('answer-sub');
+  mainEl.innerHTML = renderAnswer(answer);
+  subEl.textContent = '';
+
+  // Steps
+  const stepsSection = document.getElementById('steps-section');
+  const stepsList = document.getElementById('steps-list');
+  if (steps && steps.length > 0) {
+    stepsSection.style.display = 'block';
+    stepsList.innerHTML = steps.map((s, i) =>
+      `<div class="step-item">
+        <div class="step-num">${i+1}</div>
+        <div class="step-text">${escHtml(s.text)}</div>
+      </div>`
+    ).join('');
+  } else {
+    stepsSection.style.display = 'none';
+  }
+
+  document.getElementById('result-section').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function showError(msg) {
+  const section = document.getElementById('result-section');
+  section.classList.add('visible');
+  document.getElementById('echo-q').textContent = '';
+  document.getElementById('answer-main').textContent = '';
+  document.getElementById('answer-sub').textContent = '';
+  document.getElementById('steps-section').style.display = 'none';
+  document.getElementById('answer-card').innerHTML =
+    `<div class="error-card"><strong>⚠ Error</strong>${escHtml(msg)}</div>`;
+}
+
+function hideResult() {
+  const s = document.getElementById('result-section');
+  s.classList.remove('visible');
+  // Restore answer-card if it had an error
+  document.getElementById('answer-card').innerHTML = `
+    <div class="answer-number" id="answer-main"></div>
+    <div class="answer-text" id="answer-sub"></div>
+    <div class="steps-section" id="steps-section" style="display:none">
+      <div class="steps-title">Computation Steps</div>
+      <div id="steps-list"></div>
+    </div>`;
+}
+
+// ── History ──
+function addHistory(q, a, engine) {
+  history.unshift({ q, a, engine, time: Date.now() });
+  if (history.length > 10) history.pop();
+  renderHistory();
+}
+
+function renderHistory() {
+  const sec = document.getElementById('history-section');
+  const list = document.getElementById('history-list');
+  if (history.length === 0) { sec.style.display = 'none'; return; }
+  sec.style.display = 'block';
+  list.innerHTML = history.map((h, i) =>
+    `<div class="history-item" onclick="reloadHistory(${i})">
+      <span class="history-q">${escHtml(h.q)}</span>
+      <span class="history-a">${escHtml(h.a.substring(0, 30))}${h.a.length > 30 ? '…' : ''}</span>
+      <span class="history-engine">${h.engine.split(' ')[0]}</span>
+    </div>`
+  ).join('');
+}
+
+function reloadHistory(idx) {
+  const h = history[idx];
+  document.getElementById('math-input').value = h.q;
+  showResult(h.q, h.a, h.engine, []);
+  // Switch to text tab
+  document.querySelectorAll('.tab-btn')[0].click();
+}
+
+// ── Utility ──
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Keyboard shortcut: Ctrl+Enter / Cmd+Enter to solve ──
+document.getElementById('math-input').addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') solveFromText();
+});
+
+
+</script>
+</body>
+</html>
